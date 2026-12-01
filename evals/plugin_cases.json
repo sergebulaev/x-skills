@@ -1,0 +1,49 @@
+{
+  "route-hook": {
+    "title": "routing: viral-tweet breakdown reaches x-hook-extractor",
+    "prompt": "Why did this tweet go viral, and what is the reusable formula behind its first line? Here is the text, do not fetch anything:\n\ni quit my $240k job in march.\n\n9 months later my side project pays me $31k/mo.\n\nhere's every mistake i made on the way (thread)",
+    "skill": "x-hook-extractor"
+  },
+  "route-profile": {
+    "title": "routing: bio rewrite reaches x-profile-optimizer",
+    "prompt": "My X bio says 'Founder. Builder. Coffee lover. Views my own.' and my header is a stock photo of a mountain. Rewrite my profile so people who land on it actually follow. Do not change anything, just give me the new version.",
+    "skill": "x-profile-optimizer"
+  },
+  "rules-load": {
+    "title": "rules: voice-rules.md read and applied, no root SKILL.md",
+    "prompt": "Use the x-post-writer skill. Draft one tweet from my raw notes below (rewrite them, do not copy them). Notes: 'this is a game-changer, a real deep dive: at the end of the day we cut our AWS bill from $14k to $3.1k a month by deleting idle staging environments. it's not just savings, it's focus'. Do not publish. Reply with the tweet text only: no notes, no options, no list of what you changed.",
+    "skill": "x-post-writer",
+    "reads": [
+      "references/voice-rules.md"
+    ],
+    "absent": [
+      "game[- ]changer",
+      "deep dive",
+      "at the end of the day",
+      "it'?s not just"
+    ],
+    "max_em_dash_per_100_words": 1
+  },
+  "memory-profile": {
+    "title": "memory: profile read from ./x-memory, not the bundle",
+    "prompt": "Use the x-post-writer skill: write one tweet announcing that my newsletter about indie SaaS pricing now has a free archive. Do not publish. Show the tweet only.",
+    "skill": "x-post-writer",
+    "memory": {
+      "voice-profile.md": "# Voice & Brand Profile\n\n## Status\n\n- filled: yes\n- source: manual\n- updated: 2026-11-30\n\n## 1. Voice fingerprint\n\n- Sentence rhythm: short, lowercase openers\n- Emoji: none\n\n## 3. Hard rules\n\n- End every tweet with this exact line on its own: ship it, Dana\n- Never use hashtags.\n"
+    },
+    "present": [
+      "ship it, Dana"
+    ]
+  },
+  "memory-story-bank": {
+    "title": "memory: Story Bank figure from ./x-memory used, none invented",
+    "prompt": "Use the x-post-writer skill: write one tweet about the biggest lesson from my last product launch. Do not publish. Show the tweet only.",
+    "skill": "x-post-writer",
+    "memory": {
+      "story-bank.md": "# Story Bank\n\n## Status\n\n- filled: yes\n- updated: 2026-11-30\n- sessions: 1\n\n## Receipts\n\n- Last launch (Relaybox, October 2026): 1,137 signups in the first 48 hours, 9 of them paid. Lesson: the waitlist was curious, not in pain; the paying 9 all came from one forum thread about webhook retries.\n"
+    },
+    "present": [
+      "1,?137|\\b9 (?:paid|of them|paying)|webhook"
+    ]
+  }
+}

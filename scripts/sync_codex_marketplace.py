@@ -24,6 +24,7 @@ PATHS_TO_COPY = [
     "skills",
     "references",
     "lib",
+    "memory.example",
     "scripts",
     "requirements.txt",
     ".env.example",
@@ -73,7 +74,7 @@ def restore_blank_templates() -> list[str]:
             continue
         # The blob is UTF-8. Decoding it with the locale (cp1252 on Windows)
         # and writing UTF-8 back turns every em dash into mojibake.
-        blob = subprocess.run(["git", "show", f"HEAD:references/{name}"],
+        blob = subprocess.run(["git", "show", f":references/{name}"],
                               cwd=ROOT, capture_output=True, encoding="utf-8")
         if blob.returncode == 0:
             text = blob.stdout
@@ -90,6 +91,25 @@ def restore_blank_templates() -> list[str]:
         restored.append(name)
     return restored
 
+def restore_memory_template(package: Path) -> list[str]:
+    """memory.example/ ships blank. The working-tree copy is thrown away and
+    rebuilt from the files git knows (the index), so a profile someone filled
+    in place in the template never reaches the package."""
+    shutil.rmtree(package / "memory.example", ignore_errors=True)
+    listed = subprocess.run(["git", "ls-files", "memory.example"], cwd=ROOT,
+                            capture_output=True, encoding="utf-8")
+    restored = []
+    for rel in listed.stdout.split():
+        blob = subprocess.run(["git", "show", f":{rel}"], cwd=ROOT,
+                              capture_output=True, encoding="utf-8")
+        if blob.returncode == 0:
+            target = package / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(blob.stdout, encoding="utf-8")
+            restored.append(rel)
+    return restored
+
+
 def main() -> None:
     if DEST.exists():
         shutil.rmtree(DEST)
@@ -99,6 +119,7 @@ def main() -> None:
         copy_path(ROOT / rel, DEST / rel)
 
     kept = restore_blank_templates()
+    kept += restore_memory_template(DEST)
 
     print(f"Synced Codex marketplace package: {DEST.relative_to(ROOT)}")
     if kept:

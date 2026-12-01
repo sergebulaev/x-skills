@@ -12,3 +12,7 @@ marketing/
 
 # local skill testing scratch area
 testing/
+
+# author memory (filled Voice Profile, Story Bank): personal, never committed
+x-memory/
+/memory/

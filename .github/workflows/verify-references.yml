@@ -17,7 +17,7 @@ jobs:
       - name: Check no credentials are tracked
         run: python3 scripts/check_no_secrets.py
       - name: Install YAML parser
-        run: python3 -m pip install --quiet pyyaml
+        run: python3 -m pip install --quiet pyyaml -r requirements.txt
       - name: Check SKILL.md frontmatter parses
         run: python3 scripts/check_frontmatter.py
       - name: Check relative Markdown references
@@ -28,6 +28,8 @@ jobs:
         run: python3 scripts/check_text_encoding.py
       - name: Check the security boundaries stay closed
         run: python3 scripts/check_security_boundaries.py
+      - name: Rules reach every skill; memory lookup
+        run: python3 -m unittest discover -s tests
       - name: Check the MCP read-layer mapping matches the client
         run: python3 scripts/check_mcp_mapping.py
       - name: Check Apify actor input keys against their schemas

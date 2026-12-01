@@ -3,8 +3,9 @@
 Your voice, niche, and rules in one place. Fill this once (or let `x-humanizer` build
 it from a few of your real posts), and every writing skill in this X (Twitter) bundle
 reads it before drafting, so you stop re-explaining who you are on every request.
-This file is yours: edit it freely. Nothing here is sent anywhere; it just steers
-the drafts. Skills only load it when `filled: yes` below; an empty template is
+This is the blank template. Your filled copy lives in your memory folder
+(`references/memory.md`), where a plugin update cannot touch it; edit that copy
+freely. Nothing in it is sent anywhere; it just steers the drafts. Skills only load it when `filled: yes` below; an empty template is
 ignored.
 
 ## Status

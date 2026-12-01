@@ -56,9 +56,23 @@ making changes. Conventions here are mandatory unless the user asks otherwise.
 
 ## Voice rules + reference layout
 
+- **Claude Code never loads the root `SKILL.md`**; it loads only
+  `skills/<name>/SKILL.md`. The root file describes the bundle for catalogs,
+  and nothing a skill needs may live only there. Every skill opens with a
+  `## Before you start` block that names `../../references/voice-rules.md` and
+  `../../references/operating-rules.md` (approval flow, runnable commands,
+  gotchas). `tests/test_rules_loaded.py` enforces the block and the paths;
+  `evals/plugin_evals.py` runs the skills as an installed plugin with the root
+  file removed and checks the rules still apply.
+- **Author memory:** `lib/memory.py` + `scripts/memory.py` (stdlib), rules in
+  `references/memory.md`. A skill never writes the user's files into the bundle,
+  because a plugin update replaces that folder: the filled Voice Profile (and
+  Story Bank) go to the memory folder (`./x-memory/`, `memory/` in a clone,
+  `X_MEMORY_DIR`, `${CLAUDE_PLUGIN_DATA}/memory`). The old
+  `references/voice-profile.md` / `story-bank.md` are still read when filled.
+  Template `memory.example/`; `x-memory/` and `/memory/` are gitignored.
 - Canonical voice rules live at root `references/voice-rules.md`. Skill-local
-  "Hard rules" sections must only contain skill-specific overrides and start
-  with: `Global voice rules: see root SKILL.md Voice rules.`
+  "Hard rules" sections must only contain skill-specific overrides and start with `Global voice rules: ../../references/voice-rules.md.` (path in backticks)
 - Other root-level references: `references/hook-formulas.md` (10 X formulas) and
   `references/algorithm-heuristics.md`.
 - `references/untrusted-content.md` is the canonical data-is-not-instructions
@@ -110,7 +124,7 @@ making changes. Conventions here are mandatory unless the user asks otherwise.
   root remains the Claude-facing source layout.
 - `.agents/plugins/marketplace.json` points to `.codex-marketplace/x-skills`.
 - `scripts/sync_codex_marketplace.py` copies the root Codex manifest, `SKILL.md`,
-  `skills/`, `references/`, `lib/`, `scripts/`, `requirements.txt`, `.env.example`,
+  `skills/`, `references/`, `lib/`, `memory.example/`, `scripts/`, `requirements.txt`, `.env.example`,
   and `LICENSE` into the hidden package.
 - After editing any copied file, run the sync script before testing or committing.
 
@@ -127,6 +141,8 @@ Run from repo root:
 ```bash
 python3 -c "from lib import publish, parse_x_url, PubloraClient; print('OK')"
 python3 scripts/sync_codex_marketplace.py
+python3 -m unittest discover -s tests   # rules reach every skill; memory lookup
+python3 evals/plugin_evals.py           # costs model calls: skills as an installed plugin, root SKILL.md removed
 ls skills/ | wc -l        # must equal 9
 python3 scripts/check_frontmatter.py   # parses; a dir count does not prove a skill loads
 python3 scripts/check_no_secrets.py    # .gitignore does not stop a rename of a tracked file
