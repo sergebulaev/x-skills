@@ -75,6 +75,16 @@ otherwise.
   `X_MEMORY_DIR`, `${CLAUDE_PLUGIN_DATA}/memory`). The old
   `references/voice-profile.md` / `story-bank.md` are still read when filled.
   Template `memory.example/`; `x-memory/` and `/memory/` are gitignored.
+- **Rubric, judge, learning:** `lib/judge.py` (judge brief, verdict parsing,
+  pass rule, `JudgeLoop` capped at 3 rounds, draft-vs-final diff),
+  `lib/grounding.py` (`[MY TAKE]`, word-for-word quotes), `lib/voice_stats.py`,
+  and the stdlib CLIs `scripts/judge.py` / `scripts/voice_stats.py`, which take
+  `--plugin-data` because the shell does not set `CLAUDE_PLUGIN_DATA`. Modes
+  `rubric-setup`, `judge` and `learn` live in `x-humanizer` (`sub-skills/`); the
+  writers read the active rubric before drafting, hand drafts to `--mode judge`
+  and save approved finals to `gold/`. **`rubric.md` is written only through
+  `memory.approve(...)` with the author's explicit yes**; never add a path that
+  writes it otherwise. Rules: `references/memory.md`, `references/source-grounding.md`.
 - Canonical voice rules live at root `references/voice-rules.md`. Skill-local
   "Hard rules" sections must only contain skill-specific overrides (char ranges,
   thread rules, format constraints) and start with `Global voice rules: ../../references/voice-rules.md.` (path in backticks)

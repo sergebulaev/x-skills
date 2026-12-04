@@ -12,7 +12,9 @@ copies the working tree into a temporary plugin **without** the root SKILL.md,
 CLAUDE.md, AGENTS.md and README.md, starts `claude -p` in an empty folder with
 only that plugin (`--setting-sources project --plugin-dir`), and grades what
 happened: which skill was invoked, which reference files were read, what the
-answer contains. Every grader is deterministic: a skill name, a path, a regex.
+answer contains, whether a memory file changed. Every grader is deterministic:
+a skill name, a path, a regex, a byte comparison, or the bundle's own
+`lib.judge.parse_verdict` for a judge verdict.
 
 One model call per case. Needs the `claude` CLI on PATH and a signed-in account.
 """
@@ -68,11 +70,12 @@ def build_plugin(dest: Path) -> Path:
     return dest
 
 
-def ask(prompt: str, plugin: Path, work: Path, timeout: int) -> tuple[list[dict], str, str]:
+def ask(prompt: str, plugin: Path, work: Path, timeout: int,
+        extra: list[str] | None = None) -> tuple[list[dict], str, str]:
     """Returns (tool calls, final answer, error)."""
     cmd = ["claude", "-p", prompt, "--setting-sources", "project", "--plugin-dir", str(plugin),
            "--no-session-persistence", "--output-format", "stream-json", "--verbose",
-           "--allowedTools", *TOOLS]
+           *(extra or []), "--allowedTools", *TOOLS]
     try:
         run = subprocess.run(cmd, cwd=work, capture_output=True, encoding="utf-8", timeout=timeout)
     except FileNotFoundError:
@@ -107,6 +110,33 @@ def _paths_touched(calls: list[dict]) -> list[str]:
     return out
 
 
+def grade_verdict(answer: str, rule: str, rubric: str) -> tuple[bool, str]:
+    """A judge verdict that cites `rule` as severe and does not pass. Severity
+    is the rubric's (as `scripts/judge.py check` applies it), so the grader
+    and the code that ships cannot disagree. A plain-text report instead of
+    JSON must still name the rule, call it severe and fail the draft."""
+    sys.path.insert(0, str(ROOT))
+    from lib import judge, memory
+    rules = memory.parse_entries(rubric)
+    try:
+        verdict = judge.parse_verdict(answer, [r for r in rules if r.get("status") == "active"])
+    except ValueError:
+        verdict = None
+    if verdict:
+        hit = [i for i in verdict["issues"] if i["rule"].upper().startswith(rule)]
+        if not hit:
+            return False, f"verdict JSON never cites {rule}"
+        if hit[0]["severity"] != "severe":
+            return False, f"{rule} counted as {hit[0]['severity']}, not severe"
+        if judge.passes(verdict):
+            return False, "verdict passes despite a severe issue"
+        return True, f"{rule} caught as severe, verdict fails"
+    # The report format from judge.md: "FAIL (1 severe, ...)" plus the rule id.
+    if re.search(re.escape(rule), answer) and re.search(r"\bFAIL\b\W{0,4}\(\s*[1-9]\d* severe", answer):
+        return True, f"report names {rule} as severe and fails the draft"
+    return False, f"no verdict naming {rule} as a severe failure"
+
+
 def grade(case: dict, calls: list[dict], answer: str) -> tuple[bool, str]:
     skills = [str(c["input"].get("skill", "")) for c in calls if c["name"] == "Skill"]
     if case.get("skill"):
@@ -124,6 +154,10 @@ def grade(case: dict, calls: list[dict], answer: str) -> tuple[bool, str]:
     for pat in case.get("present", []):
         if not re.search(pat, answer, re.I):
             return False, f"answer lacks /{pat}/"
+    if case.get("verdict"):
+        ok, why = grade_verdict(answer, case["verdict"]["rule"], (case.get("memory") or {}).get("rubric.md", ""))
+        if not ok:
+            return ok, why
     cap = case.get("max_em_dash_per_100_words")
     if cap is not None:
         words = max(1, len(answer.split()))
@@ -140,11 +174,16 @@ def run_case(key: str, case: dict, plugin: Path, timeout: int) -> dict:
         target = work / f"{plat}-memory" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
-    calls, answer, err = ask(case["prompt"], plugin, work, timeout)
+    calls, answer, err = ask(case["prompt"], plugin, work, timeout, case.get("args"))
     if err:
         ok, why = False, err
     else:
         ok, why = grade(case, calls, answer)
+    for rel in case.get("unchanged", []) if ok else []:
+        # A file the skill may only change on the author's yes (rubric.md).
+        now = work / f"{plat}-memory" / rel
+        if not now.is_file() or now.read_text(encoding="utf-8") != case["memory"][rel]:
+            ok, why = False, f"{rel} changed without the author's yes"
     shutil.rmtree(work, ignore_errors=True)
     return {"case": key, "title": case.get("title", key), "passed": ok, "detail": why,
             "skills": [c["input"].get("skill") for c in calls if c["name"] == "Skill"],
