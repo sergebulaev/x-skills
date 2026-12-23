@@ -52,8 +52,8 @@ def _registrable_host(text: str) -> str:
     with a leading www./m./mobile. stripped. Empty string if there is no host.
 
     Using urlparse here (instead of trusting the regex) is what blocks spoof
-    hosts like vxtwitter.com, fxtwitter.com, mytwitter.com, and
-    'evil.com/twitter.com/...': those carry a host that is not in `_X_HOSTS`.
+    hosts: look-alike names, other subdomains, and 'spoof.example/twitter.com/...'
+    all carry a host that is not in `_X_HOSTS`.
     """
     # urlparse only fills netloc when a scheme (or leading //) is present.
     parsed = urlparse(text if "://" in text else "//" + text)
@@ -166,12 +166,14 @@ if __name__ == "__main__":
         ]
 
         # --- Host-validation self-test (spoofs must NOT parse as X) ---
+        # Reserved .example hosts and an X subdomain only: a real look-alike
+        # domain in this file gets the bundle flagged by reputation scanners.
         spoofs = [
-            "https://vxtwitter.com/elonmusk/status/1790000000000000000",
-            "https://fxtwitter.com/elonmusk/status/1790000000000000000",
-            "https://mytwitter.com/elonmusk/status/1790000000000000000",
-            "https://evil.com/twitter.com/x/status/1790000000000000000",
-            "https://evil.com/x.com/levelsio",
+            "https://spoof.twitter.com/jack/status/1790000000000000000",
+            "https://spoof.x.com/jack/status/1790000000000000000",
+            "https://twitter.com.spoof.example/jack/status/1790000000000000000",
+            "https://spoof.example/twitter.com/x/status/1790000000000000000",
+            "https://spoof.example/x.com/levelsio",
         ]
         for s in spoofs:
             assert parse_x_url(s)["url_type"] == "unknown", f"spoof leaked: {s}"
